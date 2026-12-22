@@ -6,9 +6,12 @@
 ## 公開(GitHub Pages)
 Settings → Pages → Source を「Deploy from a branch」、ブランチを `main` / `/(root)` にして Save。
 
+更新したら `index.html` の `?v=` の数字を1つ上げる(古いファイルがブラウザに残って、新旧が混ざるのを防ぐ)。`vendor/firebase.min.js` を替えたときは `js/cloud.js` の数字も上げる。
+
 ## Googleログインと記録の保存(Firebase)
 1. Firebaseでプロジェクトとウェブアプリを作り、`firebaseConfig` の中身を `js/config.js` の `BB.firebase` に書く。
 2. Authentication で Google を有効にし、「承認済みドメイン」に公開先(`<ユーザー名>.github.io`)を足す。
+   続けて Google Cloud の「認証情報」で Web client を開き、「承認済みのリダイレクトURI」に公開先のURLを足して、クライアントIDを `clientId` に書く。
 3. Firestore を作り、`firestore.rules` の中身をルールとして公開する。
 4. `js/config.js` の `BB.login` を `true` にする。
 

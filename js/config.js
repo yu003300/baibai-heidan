@@ -9,6 +9,8 @@ BB.firebase = {
   projectId: 'baibai-heidan',
   messagingSenderId: '633988608578',
   appId: '1:633988608578:web:f1c16d26e24a889a5e73db',
+  // Google Cloud の「OAuth 2.0 クライアントID」(Web client)。承認済みのリダイレクトURIに BB.site を登録しておく
+  clientId: '633988608578-n5gvoacib8i56u950gsmfunaj7vh3834.apps.googleusercontent.com',
 };
 // Firebase側の設定(Googleログイン、承認済みドメイン、Firestore)がそろったら true にする。false のあいだはログインボタンを出さない
 BB.login = true;

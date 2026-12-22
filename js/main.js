@@ -179,7 +179,6 @@
   if (cloud.on) {
     let was = null; cloud.onChange = () => { if (cloud.user && !was) show('account', false); was = cloud.user; acct(); }; BB.save.onState = s => { note(s); acct(); };
     const login = () => { cloud.login(); };
-    // ログイン画面は、押した操作の中でじかに開く(間をあけるとSafariに止められる)
     $('gLogin').addEventListener('click', login); $('aLogin').addEventListener('click', login);
     const close = () => { show('account', false); cloud.error = ''; acct(); };
     click('acct', () => { show('account', true); $('aClose').focus({ preventScroll: true }); }); click('aClose', close);

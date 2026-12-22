@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>倍々兵団</title>
+<meta name="claude:search" content="倍々兵団(ばいばいへいだん)は、広告でよく見る「数が増える」兵隊ゲームを実際に遊べる3Dブラウザゲーム。門を選んで兵を増やす突撃、樽を壊して強くなる橋の防衛、×99の門に兵を撃ち込む大砲の3種類。レベル制で、集めた金貨で強化する。金貨・強化・レベルは自分用に保存され、次に開いたとき続きから遊べる。Gate runner, crowd multiplier, lane defense shooter and mob cannon mini-games in Japanese, bright toy-like 3D.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2a93ee">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@700;900&display=swap">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<canvas id="view" aria-label="ゲーム画面。左右にドラッグ、または左右の矢印キーで動かします"></canvas>
+
+<div id="hud" hidden>
+  <div class="row">
+    <button type="button" id="pauseBtn" class="round" aria-label="一時停止"><svg viewBox="0 0 24 24"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>
+    <div class="meter">
+      <div class="names"><span id="hLevel"></span><span><span id="hGoal"></span> <b id="hValue"></b></span></div>
+      <div class="track"><i id="bar"></i></div>
+    </div>
+    <div class="chip"><span id="hudCoin"></span><b id="hCoins">0</b></div>
+  </div>
+  <div id="hearts" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V8h3V5h3v3h1.5V5h3v3H15V5h3v3h3v13h-6.5v-4a2.5 2.5 0 00-5 0v4z"/></svg>城壁 <b id="wall">12</b></div>
+</div>
+<div id="toast" role="status"></div>
+<div id="full" hidden>指を離して巨兵を放て<small>キーボードはスペース</small></div>
+<div id="hint" hidden><svg class="hand" viewBox="0 0 64 64" aria-hidden="true"><path d="M26 6c3 0 5 2.2 5 5v17l2-1c2-1 4 0 5 2l2-1c2-1 4 0 5 2 3-1 6 1 6 5v10c0 9-6 15-15 15h-3c-5 0-9-2-12-7L11 38c-1-3 0-5 2-6s4-1 6 1l2 3V11c0-2.8 2-5 5-5z"/></svg><b id="hintText"></b><span id="hintSub"></span></div>
+
+<main id="home">
+  <div class="top">
+    <div class="chip big"><span id="purseIcon"></span><b id="purse">0</b></div>
+    <div id="sync" role="status"></div>
+    <button type="button" id="acct" class="round" hidden aria-label="記録の保存とログイン"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.400"/><path d="M3.500 21c.6-5 4-7.500 8.500-7.500s7.900 2.500 8.500 7.500z"/></svg></button>
+    <a id="toSite" class="google" target="_blank" rel="noopener" hidden>ブラウザ版へ</a>
+    <button type="button" id="gLogin" class="google" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Googleで保存</button>
+    <button type="button" class="round mute" aria-label="音を消す"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4.500v-15L8 9z"/><path class="wave" d="M16 8.500a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke-width="2" stroke-linecap="round"/><path class="cross" d="M16 9.500l5 5m0-5l-5 5" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  </div>
+  <h1 data-t="倍々兵団">倍々兵団</h1>
+  <div class="deck">
+    <div id="tabs" role="tablist" aria-label="戦場を選ぶ">
+      <button type="button" role="tab" data-m="run" id="tabRun"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 5h4v23H4zM24 5h4v23h-4z" opacity=".55"/><path d="M8 7h16v13H8z" opacity=".3"/><path d="M12 10l8 8m0-8l-8 8" fill="none" stroke-width="3.4" stroke-linecap="round"/></svg>突撃</button>
+      <button type="button" role="tab" data-m="shoot" id="tabShoot"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15C8 7 24 7 28 15" fill="none" stroke-width="3.6" stroke-linecap="round"/><path d="M5 15l11 5 11-5" fill="none" stroke-width="1.6"/><path d="M16 2l4 6h-2.500v21h-3V8H12z"/></svg>防衛</button>
+      <button type="button" role="tab" data-m="cannon" id="tabCannon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 17L21 5l6 7-14 13a6 6 0 01-7-8z"/><circle cx="11" cy="24" r="5.5" opacity=".55"/><circle cx="27" cy="5" r="3"/></svg>大砲</button>
+    </div>
+    <p id="modeTip"></p>
+    <div id="ups"></div>
+    <div class="launch">
+      <button type="button" id="prev" class="step" aria-label="前のレベル"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" id="go"><b>出陣</b><span><span id="level"></span>・<span id="place"></span></span></button>
+      <button type="button" id="next" class="step" aria-label="次のレベル"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
+</main>
+
+<section id="result" class="sheet" hidden aria-labelledby="rTitle">
+  <div class="card">
+    <h2 id="rTitle"></h2>
+    <div id="stars" role="img"></div>
+    <p id="rNote"></p>
+    <div class="gain"><span id="rIcon"></span><b id="rCoins">+0</b></div>
+    <button type="button" id="rGo" class="main"></button>
+    <button type="button" id="rHome" class="sub">強化・戦場選び<small id="rUp"></small></button>
+  </div>
+</section>
+
+<section id="pause" class="sheet" hidden aria-label="一時停止中">
+  <div class="card">
+    <h2>一時停止</h2>
+    <button type="button" id="resume" class="main">続ける</button>
+    <button type="button" id="retry" class="sub">最初からやり直す</button>
+    <button type="button" id="quit" class="sub">戦場選びに戻る</button>
+    <button type="button" class="sub mute" aria-label="音を消す"><span class="s-on">音:出ている</span><span class="s-off">音:消している</span></button>
+  </div>
+</section>
+<section id="account" class="sheet" hidden aria-labelledby="aTitle">
+  <div class="card">
+    <h2 id="aTitle">記録の保存</h2>
+    <p id="aNote"></p>
+    <p id="aErr" role="alert" hidden></p>
+    <button type="button" id="aLogin" class="google wide"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Googleでログイン</button>
+    <button type="button" id="aClose" class="sub">閉じる</button>
+    <button type="button" id="aOut" class="plain">ログアウト</button>
+  </div>
+</section>
+<p id="nogl" hidden>このブラウザでは3D表示(WebGL)が使えないため、遊べません。SafariかChromeの最新版で開いてください。</p>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/util.js"></script>
+<script src="js/models.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/mode_run.js"></script>
+<script src="js/mode_shoot.js"></script>
+<script src="js/mode_cannon.js"></script>
+<script src="js/config.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/save.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

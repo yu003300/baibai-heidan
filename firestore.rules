@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 記録は本人だけが読み書きできる。決まった項目以外は書けない
+    match /saves/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['coins', 'mode', 'mute', 'best', 'lv', 'up', 'w', 'at'])
+        && request.resource.data.coins is number
+        && request.resource.data.w is string && request.resource.data.w.size() < 40;
+    }
+  }
+}

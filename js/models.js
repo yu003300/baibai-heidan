@@ -217,6 +217,84 @@
   });
 
   // 鷲獅子(空からの味方)
+  // ---- 防衛の動物たち。脚の付け根は高さ.62・前後±.42(シェーダーと合わせる)。鞍の青と金が味方のしるし
+  const legs = (m, col, r, { x = .17, gait = [8, 9, 11, 10], foot = r * 1.25, toe = col[1] } = {}) => {
+    [[-1, -.42], [1, -.42], [-1, .42], [1, .42]].forEach(([k, z], i) => {
+      m.add(cyl(r * 1.15, r * .85, .6, 7), col, { x: k * x, y: .33, z, part: gait[i] });
+      m.add(sph(foot, 7, 5), toe, { x: k * x, y: foot * .7, z: z - .04, sy: .75, sz: 1.2, part: gait[i] });
+    });
+  };
+  const saddle = (m, y, w, l, z = .06) => {
+    m.add(rbox(w, .07, l, .03), ['#4a94ff', '#1c5be0'], { y, z });
+    for (const k of [-1, 1]) m.add(rbox(.05, .3, l * .92, .02), ['#3f8bff', '#1746b8'], { x: k * w * .53, y: y - .14, z, rz: k * .22 }).add(rbox(.06, .06, l * .94, .02), '#ffc93c', { x: k * w * .59, y: y - .28, z, rz: k * .22 });
+    for (const k of [-1, 1]) m.add(rbox(w * 1.02, .085, .07, .02), '#ffc93c', { y: y + .005, z: z + k * l * .46 });
+  };
+  const eyes = (m, x, y, z, col = '#1a2238', r = .038) => { for (const k of [-1, 1]) m.add(sph(r, 6, 5), col, { x: k * x, y, z }); };
+
+  M.wolf = once('wolf', () => {
+    const m = new Mesher(), F = ['#ffffff', '#a9bcd8'];
+    m.add(sph(.3, 11, 8), F, { y: .8, sx: .92, sz: 1.75 });
+    m.add(sph(.31, 10, 8), ['#ffffff', '#cddaee'], { y: .87, z: -.4 });
+    for (let i = -2; i <= 2; i++) m.add(cone(.11, .42, 5), ['#7ea6dc', '#e6f0ff'], { x: Math.sin(i * .62) * .25, y: .92 + Math.cos(i * .62) * .19, z: -.26, rx: 1.95, rz: i * -.4 });
+    m.add(sph(.215, 10, 8), F, { y: 1.12, z: -.76, sz: 1.1 });
+    m.add(rbox(.17, .14, .3, .05), F, { y: 1.05, z: -.99 }); m.add(sph(.05, 6, 5), '#1a2238', { y: 1.1, z: -1.14 });
+    for (const k of [-1, 1]) m.add(cone(.09, .28, 5), ['#5d86c4', '#ffffff'], { x: k * .13, y: 1.35, z: -.7, rx: .15, rz: k * -.16 });
+    m.add(rbox(.06, .03, .26, .01), '#3f8bff', { y: 1.33, z: -.8, rx: .25 }); eyes(m, .12, 1.16, -.93, '#1f6bff');
+    m.add(sph(.16, 9, 7), ['#ffffff', '#9db4d6'], { y: .98, z: .84, sz: 2.3, rx: -.5, part: 12 }); m.add(sph(.12, 8, 6), '#5d86c4', { y: 1.13, z: 1.12, sz: 1.3, rx: -.5, part: 12 });
+    legs(m, ['#ffffff', '#9db4d6'], .085, { gait: [8, 8, 11, 11], toe: '#e6eefb' }); saddle(m, 1.09, .46, .5, .12);
+    return m.build();
+  });
+  M.bear = once('bear', () => {
+    const m = new Mesher(), F = ['#a06a42', '#54301e'];
+    m.add(sph(.44, 12, 9), F, { y: .84, z: .06, sx: 1.02, sz: 1.32 }); m.add(sph(.37, 11, 8), ['#ab7449', '#5e3823'], { y: 1.0, z: -.36 });
+    m.add(sph(.29, 11, 8), F, { y: 1.12, z: -.8 }); m.add(sph(.15, 9, 7), ['#f0d2a6', '#c89a68'], { y: 1.04, z: -1.03, sz: 1.15 }); m.add(sph(.06, 6, 5), '#2a1510', { y: 1.12, z: -1.18 });
+    for (const k of [-1, 1]) m.add(sph(.11, 8, 6), '#8a5936', { x: k * .22, y: 1.36, z: -.74, sz: .6 }).add(sph(.065, 7, 5), '#f0c39a', { x: k * .22, y: 1.37, z: -.79, sz: .5 });
+    m.add(new T.TorusGeometry(.33, .055, 6, 14), '#ffc93c', { y: 1.02, z: -.58, rx: .35 }); eyes(m, .13, 1.2, -1.03, '#1c0f0c', .04);
+    m.add(sph(.11, 7, 6), '#7a4c2e', { y: .98, z: .66, part: 12 });
+    legs(m, ['#8f5d39', '#432517'], .15, { x: .26, toe: '#3a2015' });
+    for (const k of [-1, 1]) for (const q of [-1, 0, 1]) m.add(cone(.028, .13, 5), '#fff3d6', { x: k * .26 + q * .08, y: .07, z: -.68, rx: -1.8, part: k < 0 ? 8 : 9 });
+    saddle(m, 1.27, .7, .56, .14); m.add(cone(.09, .2, 6), '#ffc93c', { y: 1.38, z: .14 });
+    return m.build();
+  });
+  M.fox = once('fox', () => {
+    const m = new Mesher(), F = ['#ffa63f', '#e55a16'];
+    m.add(sph(.26, 11, 8), F, { y: .76, sz: 1.75 }); m.add(sph(.22, 9, 7), '#fff4e2', { y: .72, z: -.38, sy: 1.1 });
+    m.add(sph(.22, 10, 8), F, { y: 1.08, z: -.68, sx: 1.12 }); m.add(cone(.12, .34, 8), '#fff4e2', { y: 1.02, z: -.95, rx: -1.62 }); m.add(sph(.042, 6, 5), '#2a1420', { y: 1.03, z: -1.12 });
+    for (const k of [-1, 1]) m.add(cone(.115, .36, 5), ['#3b1b28', '#ff9a34'], { x: k * .16, y: 1.38, z: -.62, rz: k * -.2 });
+    for (const k of [-1, 0, 1]) {
+      const c = Math.sin(k * .55), l = Math.cos(k * .55), h = k ? 0 : .16;
+      m.add(sph(.16, 9, 7), ['#ffb85a', '#f06a1e'], { x: c * .42, y: 1.02 + h, z: .5 + l * .36, sz: 2.4, rx: -.75, ry: k * .55, part: 12 });
+      m.add(sph(.135, 8, 6), ['#fffbe0', '#ffe27a'], { x: c * .72, y: 1.33 + h, z: .5 + l * .66, sz: 1.5, rx: -.75, ry: k * .55, part: 12 });
+    }
+    eyes(m, .12, 1.12, -.86, '#7a1020'); m.add(rbox(.05, .02, .16, .01), '#e01f3a', { y: 1.3, z: -.7, rx: .3 });
+    m.add(new T.TorusGeometry(.2, .05, 6, 12), '#2f7bff', { y: .92, z: -.5, rx: .7 }); m.add(sph(.07, 8, 6), '#ffd23c', { y: .78, z: -.68 });
+    legs(m, ['#ff9238', '#3f1c28'], .07, { x: .15, toe: '#331622' }); saddle(m, 1.0, .4, .4, .08);
+    return m.build();
+  });
+  M.elephant = once('elephant', () => {
+    const m = new Mesher(), F = ['#c3cee4', '#7583a8'];
+    m.add(sph(.47, 13, 10), F, { y: .98, z: .06, sx: 1.03, sz: 1.28 }); m.add(sph(.33, 12, 9), F, { y: 1.22, z: -.74 });
+    for (const k of [-1, 1]) m.add(sph(.32, 11, 8), ['#cfd9ec', '#8390b4'], { x: k * .47, y: 1.2, z: -.6, sz: .2, sy: 1.12, ry: k * -.5 }).add(sph(.23, 9, 7), '#f2b3b8', { x: k * .47, y: 1.18, z: -.655, sz: .16, sy: 1.12, ry: k * -.5 });
+    [[.135, .17, .32, 1.06, -1.05, .3], [.11, .135, .3, .8, -1.13, .16], [.085, .11, .28, .54, -1.17, .02], [.07, .085, .2, .34, -1.23, -.7]].forEach(([a, b, h, y, z, rx]) => m.add(cyl(b, a, h, 9), ['#bcc8e0', '#8b99bd'], { y, z, rx, part: 13 }));
+    for (const k of [-1, 1]) m.add(cone(.058, .5, 7), '#fff6dc', { x: k * .18, y: .96, z: -1.2, rx: -1.85, rz: k * .1 });
+    eyes(m, .24, 1.3, -.97, '#1a2238', .04); m.add(cyl(.025, .02, .5, 5), '#6f7da3', { y: .92, z: .72, rx: -.35, part: 12 }); m.add(sph(.06, 6, 5), '#3f4a6b', { y: .7, z: .82, part: 12 });
+    legs(m, ['#aab6d2', '#66749a'], .16, { x: .27, foot: .19, toe: '#7c8ab0' });
+    saddle(m, 1.44, .8, .7, .1); m.add(rbox(.5, .2, .44, .05), ['#ffd95a', '#e0901c'], { y: 1.56, z: .1 }); m.add(rbox(.4, .1, .34, .04), '#2f7bff', { y: 1.67, z: .1 });
+    m.add(rbox(.34, .05, .34, .02), ['#3f8bff', '#1c5be0'], { y: 1.52, z: -.72, rx: -.35 }); m.add(sph(.07, 8, 6), '#ff4a6a', { y: 1.5, z: -.93 }); m.add(new T.TorusGeometry(.08, .025, 5, 10), '#ffc93c', { y: 1.5, z: -.93 });
+    return m.build();
+  });
+  M.rabbit = once('rabbit', () => {
+    const m = new Mesher(), F = ['#ffffff', '#cfd6ea'];
+    m.add(sph(.35, 11, 8), F, { y: .6, z: .08, sz: 1.2 }); for (const k of [-1, 1]) m.add(sph(.23, 9, 7), F, { x: k * .23, y: .42, z: .24, sz: 1.2, part: 11 });
+    m.add(sph(.27, 11, 9), F, { y: 1.02, z: -.36 }); m.add(sph(.13, 8, 6), '#ffffff', { y: .94, z: -.58, sx: 1.15 }); m.add(sph(.035, 6, 5), '#ff7f9c', { y: .99, z: -.7 });
+    for (const k of [-1, 1]) m.add(rbox(.15, .66, .08, .035), F, { x: k * .13, y: 1.55, z: -.2, rx: .28, rz: k * -.14 }).add(rbox(.09, .5, .03, .012), '#ff9db5', { x: k * .13, y: 1.54, z: -.248, rx: .28, rz: k * -.14 });
+    eyes(m, .15, 1.07, -.56, '#e0304a', .042); m.add(sph(.15, 8, 6), '#ffffff', { y: .66, z: .56 });
+    for (const k of [-1, 1]) m.add(rbox(.15, .1, .42, .04), '#ffffff', { x: k * .22, y: .06, z: .12, part: 11 }).add(cyl(.085, .065, .5, 7), F, { x: k * .15, y: .28, z: -.27, part: 8 }).add(sph(.085, 7, 5), '#ffffff', { x: k * .15, y: .06, z: -.31, part: 8 });
+    m.add(new T.TorusGeometry(.24, .055, 6, 13), '#2f7bff', { y: .82, z: -.26, rx: 1.2 }); m.add(rbox(.12, .3, .05, .02), '#2f7bff', { x: .2, y: .72, z: .02, rx: .5, rz: .3 });
+    m.add(cyl(.036, .036, 1.15, 7), '#a5692f', { y: .98, z: .22, rz: 1.05, rx: .2 }); m.add(cyl(.17, .17, .46, 12), ['#e9b26a', '#b8742f'], { x: .5, y: 1.27, z: .22, rz: -.52 });
+    for (const k of [-1, 1]) m.add(cyl(.18, .18, .06, 12), '#ffc93c', { x: .5 + k * .085, y: 1.27 + k * .15, z: .22, rz: -.52 });
+    return m.build();
+  });
   M.griffon = once('griffon', () => {
     const m = new Mesher();
     m.add(sph(.3, 10, 8), ['#ffe3a0', '#c98a3a'], { y: .7, sz: 1.7 });

@@ -8,7 +8,7 @@
   const MODES = {
     run: { name: '突撃', hint: '左右になぞって、門を選ぶ', tip: '数を見くらべて、多く増える門をくぐろう',
       up: [['初期兵数', v => `${5 + v} 体`], ['剣の強さ', v => `${100 + v * 7}%`], ['戦利品', v => `${100 + v * 12}%`]] },
-    shoot: { name: '防衛', hint: '左右に動いて、撃つ相手を選ぶ', tip: '右の樽は仲間、左の樽は武器。敵も止めよう',
+    shoot: { name: '防衛', hint: '左右に動いて、撃つ相手を選ぶ', tip: '右の樽は仲間、左の樽は武器と動物。敵も止めよう',
       up: [['初期兵数', v => `${6 + v} 人`], ['矢の威力', v => `${100 + v * 10}%`], ['連射', v => `${100 + v * 6}%`]] },
     cannon: { name: '大砲', hint: '左右に動いて、兵を門へ撃ち込む', tip: 'ゲージが満ちたら、指を離して巨兵を放とう',
       up: [['装填の速さ', v => `${100 + v * 6}%`], ['兵の強さ', v => `${100 + v * 10}%`], ['巨兵ゲージ', v => `${100 + v * 12}%`]] },
@@ -31,7 +31,8 @@
   mk('mini', M.mini(), 1800); mk('miniFoe', M.miniFoe(), 1800);
   mk('barrel', M.barrel(0), 80, { stride: 0 }); mk('barrelG', M.barrel(1), 60, { stride: 0 });
   mk('plaqueB', M.plaque('blue'), 40, { stride: 0 }); mk('plaqueG', M.plaque('gold'), 40, { stride: 0 });
-  mk('griffon', M.griffon(), 10, { stride: 0 }); mk('cannon', M.cannon(), 2, { stride: 0 }); mk('saw', M.saw(), 24, { stride: 0 });
+  for (const k in BB.PETS) mk(k, M[k](), 12, { stride: 0, pace: BB.PETS[k].pace });
+  mk('cannon', M.cannon(), 2, { stride: 0 }); mk('saw', M.saw(), 24, { stride: 0 });
   mk('coin', new M.Mesher().add(M.cyl(.34, .34, .1, 16), '#ffc526', { rx: 1.571 }).add(M.cyl(.24, .24, .13, 16), '#ffe58a', { rx: 1.571 }).build(), 90, { stride: 0 });
   for (let i = 1; i < 6; i++) mk('bow' + i, M.bowItem(i), 4, { stride: 0 });
   const texts = new BB.Texts(scene, 420, false), topTexts = new BB.Texts(scene, 160, true), bars = new BB.Bars(scene, 24), bolts = new BB.Bolts(scene, 420), fx = new BB.Fx(scene);

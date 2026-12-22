@@ -14,10 +14,10 @@
     return { x: side * (LANE + TR) + dir * Math.cos(a) * TR, y: a / 6.2832 * RISE, d: TW + Math.sin(a) * TR, yaw: dir * a };
   };
 
-  // 敵の硬さ。自動プレイで「ふつうの腕前だと勝ち負けが半々になる硬さ」をレベルごとに測り、その前後にしてある
-  const FORCE = [3.78, 2.03, 3.15, 3.31, 3.15, 1.6, 2.31, 2.81, 2.22, 2.83, 2.13, 2.6, 2.4, 1.96, 2.6, 2.22, 1.96, 2.79, 2.7, 2.49, 2.21, 2.79, 2.79, 2.7];
+  // 敵の硬さ。ふつうの腕前の自動プレイが、その時期の強化(BB.par、端数は丸めない)で4割弱勝てる硬さを測り、なめらかにしたもの(1面は9割、そこから6面まで少しずつ難しく)
+  const FORCE = [4.35, 3.2, 3.05, 2.82, 2.78, 2.8, 2.85, 2.73, 2.7, 2.65, 2.57, 2.53, 2.55, 2.56, 2.6, 2.62, 2.68, 2.7, 2.72, 2.74, 2.76, 2.79, 2.82, 2.86];
   const plan = lv => {
-    const l = lv - 1, U = BB.par(lv), P = (1 + U / 6) * (1 + U * .1) * (1 + U * .06), k = P * (FORCE[l] || 2.7), G = 1.43, waves = [], n = 7 + Math.min(4, lv >> 1);
+    const l = lv - 1, U = BB.par(lv), P = (1 + U / 6) * (1 + U * .1) * (1 + U * .06), k = P * (FORCE[l] || Math.min(3.3, 2.58 + l * .012)), G = 1.43, waves = [], n = 7 + Math.min(4, lv >> 1);
     for (let i = 0; i < n; i++) {
       const w = { t: 2.5 + i * 6.8, n: Math.round(14 + i * 5.5 + Math.min(14, lv * 1.2)), hp: .85 * Math.pow(G, i) * k, v: 2.7 + Math.min(.8, lv * .05) };
       if (i % 3 === 2) w.elite = 3 + i + Math.min(6, lv >> 1);
@@ -30,9 +30,9 @@
       
       right.push(i < TROOPS.length ? { hp: Math.round(20 * Math.pow(1.52, i) * e), add: TROOPS[i] } : { hp: Math.round(20 * Math.pow(1.52, 13) * Math.pow(1.7, i - 13) * e), add: 99 });
     }
-    const items = [['gun', 1, 60], ['gun', 2, 240], ['gun', 3, 900], ['griffon', 0, 1900], ['gun', 4, 5200], ['gun', 5, 17000]];
-    items.forEach(([type, tier, hp], i) => { left.push({ hp: Math.round(hp * e), type, tier }); if (i) left.push({ hp: Math.round(hp * .22), type: 'coin' }); });
-    while (left.length < 32) left.push({ hp: 9000 * (left.length - 9), type: left.length % 5 ? 'coin' : 'griffon' });
+    const items = [['gun', 1, 60], ['gun', 2, 240], ['gun', 3, 900], ['pet', 0, 1900], ['gun', 4, 5200], ['pet', 0, 9500], ['gun', 5, 17000]];
+    items.forEach(([type, tier, hp], i) => { left.push({ hp: Math.round(hp * e), type, tier }); left.push(i ? { hp: Math.round(hp * .22), type: 'coin' } : { hp: Math.round(110 * e), type: 'pet' }); }); // 1匹目は早めに会える
+    while (left.length < 32) left.push({ hp: 9000 * (left.length - 9), type: left.length % 5 ? 'coin' : 'pet' });
     return { waves, right, left };
   };
 
@@ -45,7 +45,10 @@
       this.q = [this.plan.left, this.plan.right].map(a => a.map(b => ({ ...b, max: b.hp, f: 0 })));
       this.off = [0, 0]; this.grid = new BB.Grid(16, 70, .8, -8, -4); this.kills = 0; this.lost = 0;
       this.total = this.plan.waves.reduce((s, w) => s + w.n + (w.elite || 0) + (w.brute ? 12 : 0) + (w.boss ? 30 : 0), 0);
-      this.gr = { on: 0, t: 0, x: 0, y: 5, d: -2, k: 0 };
+      // 仲間になる動物の順番は、挑むたびに変わる
+      const kinds = Object.keys(BB.PETS); for (let i = kinds.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0;[kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
+      let pn = 0; for (const b of this.q[0]) if (b.type === 'pet') b.pet = kinds[pn++ % kinds.length];
+      this.pets = []; this.orbs = [];
       this.sync(true);
       // 待機画面でも橋の奥に敵が見えるようにしておく
       if (!BB.headless) for (let i = 0; i < 40; i++) this.foes.push(this.mk(BB.rand(-2.2, 2.2), 27 + BB.rand(9), 1, 0, true));
@@ -96,9 +99,16 @@
       sfx('break'); shake(.18);
       if (b.add) { this.N += b.add; this.pop = 1; this.sync(); fx.float('+' + b.add, this.x, 2.6, -1, 1.5, b.add > 50 ? '#ffd84f' : '#8fe0ff', 1.1); fx.ring(this.x, 0, 6, .4, .8, 1); sfx('gate'); }
       else if (b.type === 'coin') { const c = 4 + this.lv; this.coins += c; fx.sparkle(x, 1.4, z, 8, 1, .85, .3); sfx('coin'); }
-      else if (b.type === 'griffon') { this.gr.on++; if (this.gr.on === 1) Object.assign(this.gr, { x, d: SLOT, y: 1.5, t: 1.5, k: 0 }); toast(this.gr.on > 1 ? '鷲獅子が強くなった' : '鷲獅子が味方になった'); sfx('multi'); fx.sparkle(x, 1.4, z, 14, .5, .8, 1); }
+      else if (b.type === 'pet') { this.join(b.pet, x); fx.sparkle(x, 1.4, z, 14, .5, .8, 1); }
       else { this.tier = Math.max(this.tier, b.tier); this.pop = 1; this.ctx.archer(this.tier); toast(BB.M.TIERS[this.tier].name + 'を手に入れた'); fx.ring(this.x, 0, 8, 1, .8, .3); fx.sparkle(this.x, 1, 0, 16, 1, .85, .4, 2); sfx('multi'); }
     }
+
+    join(k, x) {
+      const had = this.pets.find(p => p.k0 === k), { toast, sfx } = this.ctx, name = BB.PETS[k].name; sfx('multi');
+      if (had) { had.n++; had.pop = 1; return toast(name + 'が強くなった'); }
+      this.pets.push({ k0: k, n: 1, x, ax: x, d: SLOT, ad: SLOT, y: 1.5, yaw: 3.14, pitch: 0, go: 0, k: 0, on: 0, join: 0, pop: 1, t: 1, ph: BB.rand(6.3) }); toast(name + 'が仲間になった');
+    }
+    get volley() { return this.N * GUNS[this.tier][0] * this.dmg; }
 
     spawn(w) {
       const { toast, sfx } = this.ctx, D = 50, place = i => [BB.rand(-2.3, 2.3), D + ((i / 6) | 0) * .62 + BB.rand(-.2, .2)];
@@ -120,10 +130,10 @@
       fx.burst(b.x, 2, -b.d, 40, '#ff4a4a', { speed: 9, up: 10, size: .34, life: 1.1 }); fx.puff(b.x, 1.5, -b.d, 12, 1, .8, .75, 1.6, 4); fx.flash(b.x, 2, -b.d, 11, 1, .7, .4, .4); fx.ring(b.x, -b.d, 13, 1, .7, .4, .6);
       sfx('boom'); shake(b.boss ? .8 : .45); slow(.3, b.boss ? .8 : .25);
     }
-    blast(x, d, r, dmg) {
+    blast(x, d, r, dmg, push = 0) {
       const f = this.foes;
-      for (let i = f.length - 1; i >= 0; i--) { const e = f[i], dx = e.x - x, dd = e.d - d; if (dx * dx + dd * dd < r * r) { e.hp -= dmg; e.f = 1; if (e.hp <= 0) this.killFoe(i, 1.5); } }
-      for (const b of [...this.brutes]) { const dx = b.x - x, dd = b.d - d; if (dx * dx + dd * dd < (r + b.s * .6) ** 2) { b.hp -= dmg; b.f = 1; if (b.hp <= 0) this.killBrute(b); } }
+      for (let i = f.length - 1; i >= 0; i--) { const e = f[i], dx = e.x - x, dd = e.d - d; if (dx * dx + dd * dd < r * r) { e.hp -= dmg; e.f = 1; e.d += push; if (e.hp <= 0) this.killFoe(i, 1.5); } }
+      for (const b of [...this.brutes]) { const dx = b.x - x, dd = b.d - d; if (dx * dx + dd * dd < (r + b.s * .6) ** 2) { b.hp -= dmg; b.f = 1; b.d += push * .3; if (b.hp <= 0) this.killBrute(b); } }
     }
 
     update(dt, input) {
@@ -142,14 +152,14 @@
       // 倒しきったら次の波を前倒しで出す
       if (this.wi < W.length && (this.time >= W[this.wi].t || (this.foes.length + this.brutes.length === 0 && this.wi > 0))) { const w = W[this.wi++]; if (this.time < w.t) { const sh = w.t - this.time; for (let i = this.wi; i < W.length; i++) W[i].t -= sh; } this.spawn(w); }
 
-      this.shoot(dt); this.moveBolts(dt); this.moveFoes(dt); if (this.gr.on) this.fly(dt);
+      this.shoot(dt); this.moveBolts(dt); this.moveFoes(dt); this.pets.forEach((p, j) => BB.petStep(this, p, j, dt)); BB.orbStep(this, dt);
       if (!this.over && this.wi >= W.length && !this.foes.length && !this.brutes.length) {
         const s = this.lost / (this.N + this.lost);
         this.over = { win: true, wait: 2.2, at: 1, stars: s < .02 ? 3 : s < .12 ? 2 : 1, note: `${BB.fmt(this.N)} 人の弩兵で守りきった` }; sfx('win0');
       }
     }
     after(dt) {
-      const { fx, sfx } = this.ctx;
+      const { fx, sfx } = this.ctx; this.pets.forEach((p, j) => { if (p.on) { p.on = 0; p.pitch = 0; } BB.petStep(this, p, j, dt, this.over.win); if (!this.over.win) p.t = 9; }); BB.orbStep(this, dt);
       if (this.over.win && Math.random() < dt * 7) { const a = BB.rand(-6, 6), h = BB.rand(5, 10), c = BB.pick([[1, .8, .3], [.4, .8, 1], [1, .45, .5], [.6, 1, .6]]); fx.flash(a, h, -12, 4, ...c, .5); fx.sparkle(a, h, -12, 10, ...c, 1.8); sfx('pop'); }
       if (!this.over.win) for (const f of this.foes) f.d -= dt * 4;
     }
@@ -234,23 +244,6 @@
       if (lost) { fx.float('-' + lost, this.x, 2.6, -.5, 1.2, '#ff7a6a'); sfx('hurt'); shake(.12); this.hurt(lost); }
     }
 
-    fly(dt) {
-      const g = this.gr, { fx, sfx, shake } = this.ctx; g.t -= dt;
-      const hx = this.x + 2.0 * (this.x > 0 ? -1 : 1), hy = 3.9 + Math.sin(this.t * 2) * .25, hd = -1.6;
-      if (g.k > 0) { // 急降下
-        g.k += dt * 1.5; const k = g.k - 1, y = k < .5 ? BB.lerp(4, .9, BB.smooth(0, .5, k)) : BB.lerp(.9, 5, BB.smooth(.5, 1, k)); g.x = BB.lerp(g.sx, g.tx, Math.min(1, k * 2)); g.d = BB.lerp(g.sd, g.td, Math.min(1, k * 2)) + Math.max(0, k - .5) * 9; g.y = y;
-        if (!g.hit && k > .5) { g.hit = 1; const dm = this.N * GUNS[this.tier][0] * this.dmg * 7 * g.on; this.blast(g.tx, g.td, 3, dm); fx.flash(g.tx, 1, -g.td, 9, .4, .75, 1, .35); fx.ring(g.tx, -g.td, 9, .5, .8, 1, .5); fx.puff(g.tx, .5, -g.td, 10, .85, .93, 1, 1.2, 5); sfx('boom'); shake(.3); }
-        if (k >= 1) { g.k = 0; g.t = 4.5; }
-        return;
-      }
-      g.x = BB.damp(g.x, hx, 2.5, dt); g.y = BB.damp(g.y, hy, 2.5, dt); g.d = BB.damp(g.d, hd, 2.5, dt);
-      if (g.t <= 0) { // 一番固まっている所を狙う
-        let best = 0, tx, td; for (const b of this.brutes) if (b.d < 36 && b.d > 3) { best = 9; tx = b.x; td = b.d; }
-        for (let k = 0; k < 14 && this.foes.length; k++) { const f = BB.pick(this.foes); if (f.d > 36) continue; const s = this.grid.b[this.grid.at(f.x, f.d)] + (36 - f.d) * .12; if (s > best) { best = s; tx = f.x; td = f.d; } }
-        if (best) Object.assign(g, { k: 1, sx: g.x, sd: g.d, tx, td: td - .8, hit: 0 }); else g.t = .5;
-      }
-    }
-
     draw() {
       const { crowds: C, texts, topTexts, bars, bolts, fx } = this.ctx, A = C['archer' + this.tier], idle = this.state === 'idle', go = Math.min(1, Math.abs(this.vx || 0) / 4);
       A.stride(.06 + go * .6, 4 + go * 9);
@@ -275,12 +268,13 @@
           } else if (gold) {
             const y = p.y + 2.0 + Math.sin(this.t * 2.4 + i) * .12, yaw = this.t * 1.2 + i;
             if (p.d < 19 || i > 8) fx.glows.add(p.x, y + .1, -p.d, i ? 3 : 4.2, 1, .75, .25, .5 + Math.sin(this.t * 4) * .08);
-            if (b.type === 'griffon') C.griffon.add(p.x, y - .5, -p.d, .95, Math.PI + Math.sin(this.t) * .4, i, 0, 0); else if (b.type === 'gun') C['bow' + b.tier].add(p.x, y, -p.d, i ? .85 : 1.1, .5 + Math.sin(yaw) * .5, 0, 0, .55);
+            if (b.pet) { C[b.pet].stride(0); C[b.pet].add(p.x, y - (i ? 0 : .5), -p.d, BB.PETS[b.pet].s * (i ? .66 : .8), Math.PI + Math.sin(this.t) * .6, i, 0, 0); } else if (b.type === 'gun') C['bow' + b.tier].add(p.x, y, -p.d, i ? .85 : 1.1, .5 + Math.sin(yaw) * .5, 0, 0, .55);
           }
           if (!i) topTexts.add(BB.fmt(Math.ceil(b.hp)), p.x, .82, -p.d + .95, 1.1 + b.f * .12, 1, 1, 1);
         }
       }
-      if (this.gr.on) { const g = this.gr; C.griffon.add(g.x, g.y, -g.d, 1.25, g.k > 0 && g.k < 1.5 ? Math.atan2(g.sx - g.tx, g.td - g.sd) : 0, 0, 0, g.k > 0 && g.k < 1.5 ? -.5 : 0); }
+      for (const p of this.pets) { C[p.k0].stride(p.go * .75); C[p.k0].add(p.x, p.y, -p.d, BB.PETS[p.k0].s * (1 + (p.n - 1) * .12 + p.pop * .25), p.yaw, p.ph, p.pop * .4, p.pitch); }
+      for (const o of this.orbs) if (o.y) { fx.glows.add(o.x, o.y, -o.d, 2.6, 1, .45, .1, .9); fx.glows.add(o.x, o.y, -o.d, 1.3, 1, .95, .6, 1); }
       const c = this.boltCol; if (c) for (const b of this.bolts) bolts.add(b.x, .95, -b.d, 1.7, b.dx, -b.dd, this.tier > 3 ? .5 : .36, c[0], c[1], c[2]);
       if (!idle && this.N > 0) topTexts.add(BB.fmt(this.N), this.x, 2.05, -(this.R * .2), 1.0 + this.pop * .45, ...(this.hit > 0 ? [1, .5, .45] : [1, 1, 1]));
     }

@@ -34,7 +34,7 @@
     }
     vec3 fogit(vec3 c,float d){float f=smoothstep(uFogR.x,uFogR.y,d);return mix(c,uFog,f);}`;
 
-  // 部位(aPart): 1左脚 2右脚 3左腕 4右腕/武器 5マント 6左翼 7右翼
+  // 部位(aPart): 1左脚 2右脚 3左腕 4右腕/武器 5マント 6左翼 7右翼 8,9四つ足の前脚 10,11後ろ脚(偶数と奇数は逆に振れる) 12尾 13象の鼻
   const POSE = `
     attribute vec3 aCol;attribute float aPart;
     uniform float uTime,uStride,uPace;
@@ -57,7 +57,10 @@
       else if(aPart>3.5&&aPart<4.5)rotAt(p.yz,n.yz,s*uStride*.35,vec2(.8,0.));
       else if(aPart>4.5&&aPart<5.5){float w=max(.85-p.y,0.);p.z+=w*(.32*uStride+.1*sin(ph*.9+p.x*4.));p.x+=w*.08*sin(ph*.5);}
       else if(aPart>5.5&&aPart<6.5)rotAt(p.xy,n.xy,.22+.5*sin(uTime*8.+phase),vec2(.18,.75));
-      else if(aPart>6.5)rotAt(p.xy,n.xy,-.22-.5*sin(uTime*8.+phase),vec2(-.18,.75));
+      else if(aPart>6.5&&aPart<7.5)rotAt(p.xy,n.xy,-.22-.5*sin(uTime*8.+phase),vec2(-.18,.75));
+      else if(aPart>7.5&&aPart<11.5)rotAt(p.yz,n.yz,(mod(aPart+.5,2.)<1.?s:-s)*uStride,vec2(.62,aPart<9.5?-.42:.42));
+      else if(aPart>11.5&&aPart<12.5){float w=max(p.z-.4,0.);p.x+=w*(.28*sin(uTime*5.+phase));p.y+=w*.35*uStride;}
+      else if(aPart>12.5){float w=max(1.1-p.y,0.);p.x+=w*.35*sin(uTime*2.6+phase);p.z-=w*uStride*.9;}
       p.y+=abs(cos(ph))*.07*uStride;
     }`;
 

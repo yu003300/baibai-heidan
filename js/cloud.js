@@ -2,7 +2,7 @@
    ログインすると Firestore の saves/<本人のID> に記録を置く。読み書きできるのは本人だけ(firestore.rules)。 */
 (() => {
   const BB = window.BB, cfg = BB.firebase;
-  const C = BB.cloud = { on: !!cfg && !window.claude?.use, ready: false, user: null, error: '', onChange() {} };
+  const C = BB.cloud = { on: !!cfg && BB.login !== false && !window.claude?.use, ready: false, user: null, error: '', onChange() {} };
   const tell = e => { C.error = e || ''; C.onChange(); };
   // LINEなどのアプリ内ブラウザでは、Googleがログインを受け付けない
   const inApp = /\bLine\/|FBA[NV]|Instagram|Twitter/.test(navigator.userAgent);

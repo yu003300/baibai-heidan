@@ -10,8 +10,9 @@ Settings → Pages → Source を「Deploy from a branch」、ブランチを `m
 1. Firebaseでプロジェクトとウェブアプリを作り、`firebaseConfig` の中身を `js/config.js` の `BB.firebase` に書く。
 2. Authentication で Google を有効にし、「承認済みドメイン」に公開先(`<ユーザー名>.github.io`)を足す。
 3. Firestore を作り、`firestore.rules` の中身をルールとして公開する。
+4. `js/config.js` の `BB.login` を `true` にする。
 
-`BB.firebase` が `null` のあいだは、ログインなし(遊んだブラウザに保存)で動く。
+`BB.login` が `false`(または `BB.firebase` が `null`)のあいだは、ログインなし(遊んだブラウザに保存)で動く。
 
 ## 中身
 - `js/save.js` 記録の保存と、複数の端末の分を合わせる処理

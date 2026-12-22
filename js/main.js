@@ -9,6 +9,7 @@
     run: { name: '突撃', hint: '左右になぞって、門を選ぶ', tip: '数を見くらべて、多く増える門をくぐろう',
       up: [['初期兵数', v => `${5 + v} 体`], ['剣の強さ', v => `${100 + v * 7}%`], ['戦利品', v => `${100 + v * 12}%`]] },
     shoot: { name: '防衛', hint: '左右に動いて、撃つ相手を選ぶ', tip: '右の樽は仲間、左の樽は武器と動物。敵も止めよう',
+      line: lv => { const q = BB.lineup(lv), n = q.kinds.map(k => BB.PETS[k].name); return `${n[0]} → ${n[1]}${q.fresh ? '(初登場)' : ''} → 切り札 ${n[2]}`; },
       up: [['初期兵数', v => `${6 + v} 人`], ['矢の威力', v => `${100 + v * 10}%`], ['連射', v => `${100 + v * 6}%`]] },
     cannon: { name: '大砲', hint: '左右に動いて、兵を門へ撃ち込む', tip: 'ゲージが満ちたら、指を離して巨兵を放とう',
       up: [['装填の速さ', v => `${100 + v * 6}%`], ['兵の強さ', v => `${100 + v * 10}%`], ['巨兵ゲージ', v => `${100 + v * 12}%`]] },
@@ -85,7 +86,7 @@
 
   const home = () => {
     const m = save.mode, D = MODES[m], lv = save.lv[m];
-    put('purse', BB.fmt(save.coins)); put('level', 'レベル ' + lv); put('place', world.th.name); put('modeTip', D.tip);
+    put('purse', BB.fmt(save.coins)); put('level', 'レベル ' + lv); put('place', world.th.name); put('modeTip', D.line ? D.line(lv) : D.tip);
     $('prev').disabled = lv <= 1; $('next').disabled = lv >= save.best[m];
     for (const b of document.querySelectorAll('#tabs button')) b.setAttribute('aria-selected', String(b.dataset.m === m));
     $('ups').innerHTML = D.up.map(([n, f], i) => { const l = save.up[m][i], c = cost(l); return `<button type="button" id="up${i}" data-i="${i}" class="${save.coins >= c ? 'can' : ''}" aria-label="${n}を強化 ${f(l)}から${f(l + 1)}へ ${c}枚"><b>${n}</b><span class="val">${f(l)}<i>▸</i><em>${f(l + 1)}</em></span><span class="cost">${coinSVG}${BB.fmt(c)}</span></button>`; }).join('');

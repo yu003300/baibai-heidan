@@ -21,4 +21,5 @@ Settings → Pages → Source を「Deploy from a branch」、ブランチを `m
 - `js/save.js` 記録の保存と、複数の端末の分を合わせる処理
 - `js/cloud.js` Googleログインと Firestore
 - `js/mode_run.js` `mode_shoot.js` `mode_cannon.js` 3つの戦場
+- `js/pets.js` 防衛の動物。強さと技、何面でだれが来るか(`LINE`)。威力や順番を変えたら、`mode_shoot.js` の `FORCE` を測り直す
 - `vendor/three.min.js` three.js r159(MIT) / `vendor/firebase.min.js` Firebase JS SDK 12.19.0 のうち Auth と Firestore Lite(Apache-2.0)

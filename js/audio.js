@@ -46,6 +46,7 @@
     boom: [.12, t => { tone(120, t, .5, { to: 32, g: .7 }); hiss(t, .45, { f: 900, to: 90, g: .5, q: .5, type: 'lowpass' }); }],
     hurt: [.12, t => { tone(300, t, .14, { type: 'square', to: 120, g: .09 }); }],
     horn: [.8, t => { for (const f of [147, 220, 294]) { tone(f, t, .7, { type: 'sawtooth', g: .07, a: .06 }); } }],
+    cry: [.5, t => { for (const [d, g] of [[0, .13], [.26, .1]]) { tone(2300, t + d, .34, { type: 'sawtooth', to: 1350, g: g * .5, a: .02 }); tone(2320, t + d, .34, { type: 'triangle', to: 1360, g, a: .02 }); } hiss(t, .5, { f: 3200, to: 1500, g: .05 }); }],
     ready: [.3, t => [784, 1047, 1568].forEach((f, i) => tone(f, t + i * .07, .22, { type: 'square', g: .06 }))],
     tap: [.03, t => tone(660, t, .07, { type: 'triangle', to: 990, g: .16 })],
     buy: [.05, t => { tone(660, t, .08, { type: 'triangle', g: .18 }); tone(990, t + .06, .16, { type: 'triangle', g: .18 }); hiss(t, .1, { f: 6000, g: .05 }); }],

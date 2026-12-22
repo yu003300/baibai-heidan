@@ -36,19 +36,19 @@
   BB.PETS = {
     // 急降下して爆風
     griffon: {
-      name: '鷲獅子', s: 1.25, cd: 5.4, pow: 7, sky: 1, pace: 0,
+      name: '鷲獅子', s: 1.5, cd: 4, pow: 11, sky: 1, ace: 1, pace: 0,
       start(m, p) { const t = aim(m, 36, 3); if (!t) return false; to(p, t); p.tx = t.x; p.td = t.d - .8; p.hit = 0; return true; },
       act(m, p, dt, dm) {
         const { fx, sfx, shake } = m.ctx; p.k += dt * 1.5; const k = p.k;
         p.y = k < .5 ? BB.lerp(3.6, .9, BB.smooth(0, .5, k)) : BB.lerp(.9, 5, BB.smooth(.5, 1, k)); p.x = BB.lerp(p.sx, p.tx, Math.min(1, k * 2)); p.d = BB.lerp(p.sd, p.td, Math.min(1, k * 2)) + Math.max(0, k - .5) * 9;
         p.yaw = k < .5 ? Math.atan2(p.sx - p.tx, p.td - p.sd) : p.yaw * Math.exp(-6 * dt); p.pitch = k < .5 ? -.5 : 0;
-        if (!p.hit && k > .5) { p.hit = 1; m.blast(p.tx, p.td, 3, dm); fx.flash(p.tx, 1, -p.td, 9, .4, .75, 1, .35); fx.ring(p.tx, -p.td, 9, .5, .8, 1, .5); fx.puff(p.tx, .5, -p.td, 10, .85, .93, 1, 1.2, 5); sfx('boom'); shake(.3); }
+        if (!p.hit && k > .5) { p.hit = 1; m.blast(p.tx, p.td, 3.6, dm, .8); fx.flash(p.tx, 1, -p.td, 12, .4, .75, 1, .4); fx.ring(p.tx, -p.td, 12, .5, .8, 1, .5); fx.ring(p.tx, -p.td, 7, 1, .85, .4, .35); fx.puff(p.tx, .5, -p.td, 14, .85, .93, 1, 1.3, 6); fx.sparkle(p.tx, 1, -p.td, 12, 1, .85, .4, 2.2); sfx('boom'); shake(.42); }
         return k >= 1;
       },
     },
     // 一直線に駆け抜けて、列ごと切り裂く
     wolf: {
-      name: '白狼', s: 1.3, cd: 3.1, pow: 5, pace: 17,
+      name: '白狼', s: 1.3, cd: 2.8, pow: 6, pace: 17,
       start(m, p) { const t = aim(m, 26); if (!t) return false; to(p, t); p.end = Math.min(32, Math.max(t.d + 7, p.d + 9)); m.ctx.sfx('slice'); return true; },
       act(m, p, dt, dm) {
         const { fx, sfx } = m.ctx; p.k += dt;
@@ -56,21 +56,21 @@
         if (p.k < .16) { p.pitch = .16; return false; }
         p.pitch = 0; run(p, dt, 30); p.y = Math.abs(Math.sin(p.k * 9)) * .35;
         fx.flash(p.x, .8, -p.d + .8, 2.4, .55, .8, 1, .2); if (Math.random() < .5) fx.puff(p.x, .2, -p.d + .6, 1, .92, .96, 1, .5, 1);
-        if (sweep(m, p, 1.35, 1.1, dm, .5, .3)) { sfx('slice'); fx.flash(p.x, .9, -p.d - .3, 3.4, .8, .93, 1, .14); }
+        if (sweep(m, p, 1.6, 1.2, dm, .5, .3)) { sfx('slice'); fx.flash(p.x, .9, -p.d - .3, 3.4, .8, .93, 1, .14); }
         if (p.d >= p.end) { p.step = 1; fx.ring(p.x, -p.d, 4, .7, .9, 1, .35); }
         return false;
       },
     },
     // 近くまで来た敵へ跳びかかり、地面を叩いて押し返す
     bear: {
-      name: '大熊', s: 1.6, cd: 2.75, pow: 6.5, pace: 12,
+      name: '大熊', s: 1.6, cd: 2.4, pow: 9, pace: 12,
       start(m, p) { const t = aim(m, 24); if (!t) return false; to(p, t); return true; },
       act(m, p, dt, dm) {
         const { fx, sfx, shake } = m.ctx; p.k += dt;
         if (p.step === 0) { if (p.d < p.td - 3.4 && p.k < 1.1) { run(p, dt, 16); p.td -= 2.8 * dt; return false; } p.step = 1; p.k = 0; p.ax = p.x; p.ad = p.d; const t = aim(m, p.d + 6, p.d - 2); if (t) { p.tx = BB.clamp(t.x, -2.3, 2.3); p.td = t.d - 1.2; } } // 走る間に敵も動くので、跳ぶ前に狙い直す
         if (p.step === 1) {
           const k = Math.min(1, p.k / .42); p.x = BB.lerp(p.ax, p.tx, k); p.d = BB.lerp(p.ad, p.td, k); p.y = 4 * k * (1 - k) * 2.6; p.pitch = k < .6 ? .7 * Math.sin(k / .6 * 1.57) : BB.lerp(.7, -.35, (k - .6) / .4); p.go = 0;
-          if (k >= 1) { p.step = 2; p.k = 0; p.y = 0; m.blast(p.x, p.d, 3.1, dm, 2.4); fx.ring(p.x, -p.d, 11, 1, .8, .45, .5); fx.flash(p.x, .8, -p.d, 7, 1, .75, .4, .28); fx.puff(p.x, .3, -p.d, 12, .95, .88, .78, 1.2, 6); fx.burst(p.x, .3, -p.d, 14, '#b08a62', { speed: 7, up: 7, size: .24 }); sfx('boom'); shake(.38); }
+          if (k >= 1) { p.step = 2; p.k = 0; p.y = 0; m.blast(p.x, p.d, 3.3, dm, 2.4); fx.ring(p.x, -p.d, 11, 1, .8, .45, .5); fx.flash(p.x, .8, -p.d, 7, 1, .75, .4, .28); fx.puff(p.x, .3, -p.d, 12, .95, .88, .78, 1.2, 6); fx.burst(p.x, .3, -p.d, 14, '#b08a62', { speed: 7, up: 7, size: .24 }); sfx('boom'); shake(.38); }
           return false;
         }
         if (p.k < .28) { p.pitch = -.35 * (1 - p.k / .28); p.go = 0; return false; }
@@ -79,7 +79,7 @@
     },
     // その場から狐火を3つ、別々の所へ飛ばす
     fox: {
-      name: '火狐', s: 1.25, cd: 3.5, pow: 2.6, pace: 13,
+      name: '火狐', s: 1.25, cd: 3.4, pow: 2.6, pace: 13,
       start(m, p) { const a = []; for (let i = 0; i < 3; i++) { const t = aim(m, 34, 2, a) || (a.length && a[a.length - 1]); if (t) a.push(t); } if (!a.length) return false; p.at = a; p.k = 0; p.step = 0; return true; },
       act(m, p, dt, dm) {
         const { fx, sfx } = m.ctx; p.k += dt; p.pitch = .3 * Math.sin(Math.min(1, p.k / .7) * 3.14); turn(p, 0, dt);
@@ -89,7 +89,7 @@
     },
     // 橋いっぱいの突進。遅いが、止まらない
     elephant: {
-      name: '戦象', s: 1.8, cd: 6.4, pow: 5.8, pace: 9,
+      name: '戦象', s: 1.8, cd: 4.9, pow: 7.8, pace: 9,
       start(m, p) { const t = aim(m, 24); if (!t) return false; to(p, { x: t.x * .4, d: t.d }); p.end = Math.min(30, t.d + 7); p.st = 0; m.ctx.sfx('horn'); return true; },
       act(m, p, dt, dm) {
         const { fx, sfx, shake } = m.ctx; p.k += dt;
@@ -104,7 +104,7 @@
     },
     // 敵の頭上を3回跳ね、着地のたびに杵の一撃
     rabbit: {
-      name: '月兎', s: 1.3, cd: 3.4, pow: 3.9, pace: 14,
+      name: '月兎', s: 1.3, cd: 3.8, pow: 2, pace: 14,
       start(m, p) { const a = []; for (let i = 0; i < 3; i++) { const t = aim(m, 27, 0, a); if (t) a.push(t); } if (!a.length) return false; a.sort((q, r) => q.d - r.d); p.at = a; p.k = 0; p.step = 0; p.ax = p.x; p.ad = p.d; return true; },
       act(m, p, dt, dm) {
         const { fx, sfx, shake } = m.ctx, home = p.step >= p.at.length, t = home ? { x: p.hx, d: p.hd } : p.at[p.step], far = Math.hypot(t.x - p.ax, t.d - p.ad); p.k += dt / BB.clamp(far * .032, .34, .75);
@@ -116,6 +116,11 @@
       },
     },
   };
+
+  // 格の順。左の2匹は面が進むと格上に入れ替わり、最後の切り札はいつも鷲獅子
+  //           何面から  先鋒     中堅
+  const LINE = [[1, 'rabbit', 'fox'], [4, 'fox', 'wolf'], [8, 'wolf', 'bear'], [14, 'bear', 'elephant']];
+  BB.lineup = lv => { const q = LINE.filter(l => l[0] <= lv).pop(); return { kinds: [q[1], q[2], 'griffon'], fresh: q[0] === lv && lv > 1 ? q[2] : null }; };
 
   // 仲間の動き(持ち場につく → 間があいたら技を出す)
   BB.petStep = (m, p, j, dt, calm) => {

@@ -15,14 +15,16 @@
   };
 
   // 敵の硬さ。ふつうの腕前の自動プレイが、その時期の強化(BB.par、端数は丸めない)で4割弱勝てる硬さを測り、なめらかにしたもの(1面は9割、そこから6面まで少しずつ難しく)
-  const FORCE = [4.35, 3.2, 3.05, 2.82, 2.78, 2.8, 2.85, 2.73, 2.7, 2.65, 2.57, 2.53, 2.55, 2.56, 2.6, 2.62, 2.68, 2.7, 2.72, 2.74, 2.76, 2.79, 2.82, 2.86];
+  const FORCE = [4, 2.83, 2.32, 2.85, 2.21, 1.96, 1.66, 1.55, 1.53, 1.52, 1.52, 1.51, 1.56, 1.61, 1.68, 1.75, 1.8, 1.83, 1.88, 1.95, 2, 2.03, 2.07, 2.11];
+  const LATE = 2;
   const plan = lv => {
-    const l = lv - 1, U = BB.par(lv), P = (1 + U / 6) * (1 + U * .1) * (1 + U * .06), k = P * (FORCE[l] || Math.min(3.3, 2.58 + l * .012)), G = 1.43, waves = [], n = 7 + Math.min(4, lv >> 1);
+    const l = lv - 1, U = BB.par(lv), P = (1 + U / 6) * (1 + U * .1) * (1 + U * .06), k = P * (FORCE[l] || Math.min(2.28, 2 + l * .0085)), G = 1.43, waves = [], n = 7 + Math.min(4, lv >> 1);
+    const late = i => 1 + LATE * BB.smooth(n - 6, n - 3, i); // 切り札が来るころから、敵も一段と硬くなる
     for (let i = 0; i < n; i++) {
-      const w = { t: 2.5 + i * 6.8, n: Math.round(14 + i * 5.5 + Math.min(14, lv * 1.2)), hp: .85 * Math.pow(G, i) * k, v: 2.7 + Math.min(.8, lv * .05) };
+      const w = { t: 2.5 + i * 6.8, n: Math.round(14 + i * 5.5 + Math.min(14, lv * 1.2)), hp: .85 * Math.pow(G, i) * k * late(i), v: 2.7 + Math.min(.8, lv * .05) };
       if (i % 3 === 2) w.elite = 3 + i + Math.min(6, lv >> 1);
-      if (i > 1 && i % 3 === 0 && i < n - 1) w.brute = { hp: 30 * Math.pow(G * 1.03, i) * k, s: 1.45 };
-      if (i === n - 1) w.boss = { hp: 62 * Math.pow(G * 1.03, i) * k, s: 2.15 };
+      if (i > 1 && i % 3 === 0 && i < n - 1) w.brute = { hp: 30 * Math.pow(G * 1.03, i) * k * late(i), s: 1.45 };
+      if (i === n - 1) w.boss = { hp: 34 * Math.pow(G * 1.03, i) * k * late(i), s: 2.15 };
       waves.push(w);
     }
     const right = [], left = [], e = 1.3 * Math.pow(P, .62);
@@ -30,8 +32,9 @@
       
       right.push(i < TROOPS.length ? { hp: Math.round(20 * Math.pow(1.52, i) * e), add: TROOPS[i] } : { hp: Math.round(20 * Math.pow(1.52, 13) * Math.pow(1.7, i - 13) * e), add: 99 });
     }
-    const items = [['gun', 1, 60], ['gun', 2, 240], ['gun', 3, 900], ['pet', 0, 1900], ['gun', 4, 5200], ['pet', 0, 9500], ['gun', 5, 17000]];
-    items.forEach(([type, tier, hp], i) => { left.push({ hp: Math.round(hp * e), type, tier }); left.push(i ? { hp: Math.round(hp * .22), type: 'coin' } : { hp: Math.round(110 * e), type: 'pet' }); }); // 1匹目は早めに会える
+    // 左の樽:武器と動物。動物は 先鋒(すぐ) → 中堅(中盤) → 切り札(終盤) の順に会う
+    const items = [['pet', 0, 60], ['gun', 1, 110], ['gun', 2, 240], ['pet', 0, 330], ['coin', 0, 60], ['pet', 0, 820], ['gun', 3, 900], ['coin', 0, 300], ['gun', 4, 5200], ['coin', 0, 1150], ['pet', 0, 9500], ['coin', 0, 2100], ['gun', 5, 17000]], early = Math.min(1, .42 + l * .09); // 短い面ほど早く会える
+    for (const [type, tier, hp] of items) left.push({ hp: Math.round(hp * e * early), type, tier });
     while (left.length < 32) left.push({ hp: 9000 * (left.length - 9), type: left.length % 5 ? 'coin' : 'pet' });
     return { waves, right, left };
   };
@@ -45,9 +48,7 @@
       this.q = [this.plan.left, this.plan.right].map(a => a.map(b => ({ ...b, max: b.hp, f: 0 })));
       this.off = [0, 0]; this.grid = new BB.Grid(16, 70, .8, -8, -4); this.kills = 0; this.lost = 0;
       this.total = this.plan.waves.reduce((s, w) => s + w.n + (w.elite || 0) + (w.brute ? 12 : 0) + (w.boss ? 30 : 0), 0);
-      // 仲間になる動物の順番は、挑むたびに変わる
-      const kinds = Object.keys(BB.PETS); for (let i = kinds.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0;[kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
-      let pn = 0; for (const b of this.q[0]) if (b.type === 'pet') b.pet = kinds[pn++ % kinds.length];
+      const { kinds } = BB.lineup(lv); let pn = 0; for (const b of this.q[0]) if (b.type === 'pet') b.pet = kinds[Math.min(pn++, 2)];
       this.pets = []; this.orbs = [];
       this.sync(true);
       // 待機画面でも橋の奥に敵が見えるようにしておく
@@ -106,7 +107,8 @@
     join(k, x) {
       const had = this.pets.find(p => p.k0 === k), { toast, sfx } = this.ctx, name = BB.PETS[k].name; sfx('multi');
       if (had) { had.n++; had.pop = 1; return toast(name + 'が強くなった'); }
-      this.pets.push({ k0: k, n: 1, x, ax: x, d: SLOT, ad: SLOT, y: 1.5, yaw: 3.14, pitch: 0, go: 0, k: 0, on: 0, join: 0, pop: 1, t: 1, ph: BB.rand(6.3) }); toast(name + 'が仲間になった');
+      this.pets.push({ k0: k, n: 1, x, ax: x, d: SLOT, ad: SLOT, y: 1.5, yaw: 3.14, pitch: 0, go: 0, k: 0, on: 0, join: 0, pop: 1, t: 1, ph: BB.rand(6.3) }); toast(BB.PETS[k].ace ? '切り札 ' + name + '!' : name + 'が仲間になった');
+      if (BB.PETS[k].ace) { const { fx, slow, shake } = this.ctx; slow(.35, .7); shake(.35); sfx('cry'); fx.flash(x, 2.4, -SLOT, 16, 1, .85, .4, .6); fx.ring(x, -SLOT, 14, 1, .8, .3, .7); fx.sparkle(x, 2.4, -SLOT, 30, 1, .85, .4, 3); }
     }
     get volley() { return this.N * GUNS[this.tier][0] * this.dmg; }
 
@@ -154,8 +156,8 @@
 
       this.shoot(dt); this.moveBolts(dt); this.moveFoes(dt); this.pets.forEach((p, j) => BB.petStep(this, p, j, dt)); BB.orbStep(this, dt);
       if (!this.over && this.wi >= W.length && !this.foes.length && !this.brutes.length) {
-        const s = this.lost / (this.N + this.lost);
-        this.over = { win: true, wait: 2.2, at: 1, stars: s < .02 ? 3 : s < .12 ? 2 : 1, note: `${BB.fmt(this.N)} 人の弩兵で守りきった` }; sfx('win0');
+        const s = this.lost / (this.N + this.lost), next = BB.lineup(this.lv + 1).fresh;
+        this.over = { win: true, wait: 2.2, at: 1, stars: s < .02 ? 3 : s < .12 ? 2 : 1, note: `${BB.fmt(this.N)} 人の弩兵で守りきった${next ? `。次の戦場から${BB.PETS[next].name}が加わる` : ''}` }; sfx('win0');
       }
     }
     after(dt) {

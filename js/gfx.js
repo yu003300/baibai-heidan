@@ -39,7 +39,17 @@
     attribute vec3 aCol;attribute float aPart;
     uniform float uTime,uStride,uPace;
     void rotAt(inout vec2 p,inout vec2 n,float a,vec2 c){float s=sin(a),k=cos(a);mat2 m=mat2(k,s,-s,k);p=m*(p-c)+c;n=m*n;}
+    // 位相が -100〜-99 のときは「斬る」動き(0振りかぶり→.38振り下ろし→.55もどす)
+    void slash(inout vec3 p,inout vec3 n,float t){
+      float a=t<.38?1.25*smoothstep(0.,.38,t):t<.55?mix(1.25,-1.55,(t-.38)/.17):-1.55*(1.-smoothstep(.55,1.,t));
+      float g=smoothstep(.1,.5,t)*(1.-smoothstep(.65,1.,t));
+      if(aPart>.5&&aPart<1.5)rotAt(p.yz,n.yz,.6*g,vec2(.4,0.));
+      else if(aPart>1.5&&aPart<2.5)rotAt(p.yz,n.yz,-.7*g,vec2(.4,0.));
+      else if(aPart>2.5&&aPart<3.5)rotAt(p.yz,n.yz,.5*g,vec2(.8,0.));
+      else if(aPart>3.5&&aPart<4.5)rotAt(p.yz,n.yz,a,vec2(.8,0.));
+    }
     void pose(inout vec3 p,inout vec3 n,float phase){
+      if(phase<-90.){slash(p,n,phase+100.);return;}
       float ph=phase+uTime*uPace;float s=sin(ph);
       if(aPart>.5&&aPart<1.5)rotAt(p.yz,n.yz,s*uStride,vec2(.4,0.));
       else if(aPart>1.5&&aPart<2.5)rotAt(p.yz,n.yz,-s*uStride,vec2(.4,0.));
@@ -381,10 +391,10 @@
       this.fl.push({ str, x, y, z, s: size, c: v3(col), l: life, m: life });
     }
     // やられた兵が白く飛んでいく
-    ghost(crowd, x, y, z, scale, yaw, power = 1) {
+    ghost(crowd, x, y, z, scale, yaw, power = 1, back = 0, white = .85) { // back:その向き(z)へはね飛ばす
       if (this.gh.length > (BB.quality > 1 ? 260 : 120) || BB.headless) return;
       const a = Math.random() * 6.283;
-      this.gh.push({ c: crowd, x, y, z, s: scale, yaw, vx: Math.cos(a) * 2.2 * power, vz: Math.sin(a) * 2.2 * power, vy: (4 + Math.random() * 4) * power, l: .55, p: 0, vp: BB.rand(-9, 9) });
+      this.gh.push({ c: crowd, x, y, z, s: scale, yaw, vx: Math.cos(a) * 2.2 * power, vz: back ? back * (2.5 + Math.random() * 3) : Math.sin(a) * 2.2 * power, vy: (4 + Math.random() * 4) * power, l: .55, p: 0, vp: back ? -back * BB.rand(4, 11) * Math.cos(yaw) : BB.rand(-9, 9), w: white });
     }
     update(dt) {
       const p = this.p;
@@ -419,7 +429,7 @@
         else this.glows.add(o.x, o.y, o.z, o.s * Math.sin(t * 3.14), o.r, o.g, o.b, 1, 2, o.a * .2);
       }
       for (const [b, n] of [[this.cubes, nc], [this.balls, nb]]) { b.g.instanceCount = n; b.m.visible = n > 0; if (n) b.at.forEach(a => upload(a, n)); }
-      for (const o of this.gh) o.c.add(o.x, o.y, o.z, o.s * Math.min(1, o.l * 4), o.yaw, 0, .85, o.p);
+      for (const o of this.gh) o.c.add(o.x, o.y, o.z, o.s * Math.min(1, o.l * 4), o.yaw, 0, o.w, o.p);
       for (const f of this.fl) {
         const t = 1 - f.l / f.m, pop = t < .15 ? .5 + t / .15 * .7 : 1.2 - Math.min(1, (t - .15) * 4) * .2;
         texts.add(f.str, f.x, f.y, f.z, f.s * pop, f.c.x, f.c.y, f.c.z, Math.min(1, f.l / f.m * 2.5));

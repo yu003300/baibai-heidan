@@ -11,6 +11,6 @@ BB.firebase = {
   appId: '1:633988608578:web:f1c16d26e24a889a5e73db',
 };
 // Firebase側の設定(Googleログイン、承認済みドメイン、Firestore)がそろったら true にする。false のあいだはログインボタンを出さない
-BB.login = false;
+BB.login = true;
 // ブラウザ版の公開先。書くと、Claudeの中の画面に「ブラウザ版へ」の引っ越しリンクが出る
-BB.site = '';
+BB.site = 'https://yu003300.github.io/baibai-heidan/';
